@@ -26,6 +26,14 @@ namespace ns3
 
 /**
  * @brief Concept for forward iterators yielding uint8_t.
+ * @note This concept accepts reverse iterators (rbegin/rend)
+ * when the underlying iterator satisfies forward iterator requirements.
+ * The current implementation of Write/Read relies only on increment
+ * and dereference, so reverse iteration works transparently.
+ *
+ * Any future optimization using contiguous iterators (like using memcpy)
+ * must explicitly handle reverse iterators, as std::reverse_iterator
+ * does not model std::contiguous_iterator.
  */
 template <typename It>
 concept Uint8tForwardIterator =
@@ -265,6 +273,9 @@ class Buffer
          *
          * Write data from a container range into the buffer and advance
          * the iterator position by the number of bytes written.
+         *
+         * Supports both forward and reverse iterators (rbegin/rend),
+         * since iteration is performed element-by-element.
          */
         template <Uint8tForwardIterator It>
         void Write(It first, It last);
@@ -390,6 +401,8 @@ class Buffer
          *
          * Read data from the buffer into a container range and advance
          * the iterator position by the number of bytes read.
+         * Supports both forward and reverse iterators (rbegin/rend),
+         * since iteration is performed element-by-element.
          */
         template <Uint8tForwardIterator It>
         void Read(It first, It last);
@@ -1109,7 +1122,6 @@ Buffer::Iterator::ReadU16()
     uint16_t data = byte1;
     data <<= 8;
     data |= byte0;
-
     return data;
 }
 
