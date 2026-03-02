@@ -206,6 +206,33 @@ BridgeNetDevice::Learn(Mac48Address source, Ptr<NetDevice> port)
     }
 }
 
+uint32_t
+BridgeNetDevice::GetMacTableSize() const
+{
+    NS_LOG_FUNCTION_NOARGS();
+    return m_learnState.size();
+}
+
+void
+BridgeNetDevice::FlushMacTable()
+{
+    NS_LOG_FUNCTION_NOARGS();
+    m_learnState.clear();
+    NS_LOG_INFO("MAC table flushed");
+}
+
+void
+BridgeNetDevice::FlushMacEntry(Mac48Address address)
+{
+    NS_LOG_FUNCTION(this << address);
+    auto it = m_learnState.find(address);
+    if (it != m_learnState.end())
+    {
+        m_learnState.erase(it);
+        NS_LOG_INFO("MAC entry flushed for address " << address);
+    }
+}
+
 Ptr<NetDevice>
 BridgeNetDevice::GetLearnedState(Mac48Address source)
 {
