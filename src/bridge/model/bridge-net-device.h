@@ -12,9 +12,9 @@
 #include "ns3/net-device.h"
 #include "ns3/nstime.h"
 
-#include <map>
 #include <stdint.h>
 #include <string>
+#include <unordered_map>
 
 /**
  * @file
@@ -26,6 +26,32 @@ namespace ns3
 {
 
 class Node;
+
+/**
+ * @ingroup bridge
+ * @brief Custom hash function for Mac48Address
+ */
+struct Mac48AddressHash
+{
+    /**
+     * Hash function for Mac48Address
+     * @param addr The MAC address to hash
+     * @return Hash value
+     */
+    std::size_t operator()(const Mac48Address& addr) const
+    {
+        // Convert MAC address to 64-bit hash
+        uint8_t buffer[6];
+        addr.CopyTo(buffer);
+
+        uint64_t value = 0;
+        for (int i = 0; i < 6; i++)
+        {
+            value = (value << 8) | buffer[i];
+        }
+        return std::hash<uint64_t>()(value);
+    }
+};
 
 /**
  * @defgroup bridge Bridge Network Device
@@ -102,6 +128,23 @@ class BridgeNetDevice : public NetDevice
      * @return the n-th bridged NetDevice
      */
     Ptr<NetDevice> GetBridgePort(uint32_t n) const;
+
+    /**
+     * @brief Get current size of MAC address table
+     * @return number of entries in MAC table
+     */
+    uint32_t GetMacTableSize() const;
+
+    /**
+     * @brief Flush all learned MAC addresses
+     */
+    void FlushMacTable();
+
+    /**
+     * @brief Flush a specific MAC address entry
+     * @param address the MAC address to flush
+     */
+    void FlushMacEntry(Mac48Address address);
 
     // inherited from NetDevice base class.
     void SetIfIndex(const uint32_t index) override;
@@ -210,13 +253,20 @@ class BridgeNetDevice : public NetDevice
         Time expirationTime;           //!< time it takes for learned MAC state to expire
     };
 
-    std::map<Mac48Address, LearnedState> m_learnState; //!< Container for known address statuses
-    Ptr<Node> m_node;                                  //!< node owning this NetDevice
-    Ptr<BridgeChannel> m_channel;                      //!< virtual bridged channel
-    std::vector<Ptr<NetDevice>> m_ports;               //!< bridged ports
-    uint32_t m_ifIndex;                                //!< Interface index
-    uint16_t m_mtu;                                    //!< MTU of the bridged NetDevice
-    bool m_enableLearning; //!< true if the bridge will learn the node status
+    /**
+     * @brief Use unordered_map for O(1) average lookup performance
+     * @note iteration order is no longer deterministic
+     */
+
+    std::unordered_map<Mac48Address, LearnedState, Mac48AddressHash>
+        m_learnState; //!< Container for known address statuses
+
+    Ptr<Node> m_node;                    //!< node owning this NetDevice
+    Ptr<BridgeChannel> m_channel;        //!< virtual bridged channel
+    std::vector<Ptr<NetDevice>> m_ports; //!< bridged ports
+    uint32_t m_ifIndex;                  //!< Interface index
+    uint16_t m_mtu;                      //!< MTU of the bridged NetDevice
+    bool m_enableLearning;               //!< true if the bridge will learn the node status
 };
 
 } // namespace ns3
